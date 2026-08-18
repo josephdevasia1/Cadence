@@ -1,7 +1,7 @@
-import { execFile } from 'node:child_process';
 import { db, uid, nowISO, getSetting } from './db.js';
 import { syncAllFeeds } from './calendar.js';
 import { computeBreaks } from './breaks.js';
+import { nativeNotify } from './notify.js';
 import { maybeUseFreeze } from './progress.js';
 
 const clients = new Set();
@@ -20,27 +20,6 @@ export function broadcast(type, data = {}) {
       clients.delete(client);
     }
   }
-}
-
-/** AppleScript string literals only need backslash and double-quote escaped. */
-const osaEscape = (value) => String(value ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-
-export function nativeNotify({ title, subtitle, body, sound = 'Glass' }) {
-  if (!getSetting('nativeNotifications')) return;
-  if (process.platform !== 'darwin') return;
-
-  const script = [
-    `display notification "${osaEscape(body)}"`,
-    `with title "${osaEscape(title)}"`,
-    subtitle ? `subtitle "${osaEscape(subtitle)}"` : '',
-    `sound name "${osaEscape(sound)}"`,
-  ]
-    .filter(Boolean)
-    .join(' ');
-
-  execFile('osascript', ['-e', script], (err) => {
-    if (err) console.warn('[cadence] notification failed:', err.message);
-  });
 }
 
 function recordNotification(sessionId, kind, title, body) {
@@ -195,6 +174,8 @@ function protectStreak() {
 }
 
 let ticking = false;
+
+export { nativeNotify };
 
 export function startScheduler() {
   const tick = () => {

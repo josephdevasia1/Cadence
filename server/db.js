@@ -4,7 +4,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = join(__dirname, '..', 'data');
+/*
+ * Where the database lives. Inside a packaged desktop app the program folder is
+ * read-only, so the Electron shell points this at the user's app-data
+ * directory. Running from source it stays alongside the project.
+ */
+const DATA_DIR = process.env.CADENCE_DATA_DIR
+  ? process.env.CADENCE_DATA_DIR
+  : join(__dirname, '..', 'data');
 mkdirSync(DATA_DIR, { recursive: true });
 
 export const db = new DatabaseSync(join(DATA_DIR, 'cadence.db'));

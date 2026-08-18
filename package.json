@@ -3,16 +3,20 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Cadence — a local-first study scheduler that syncs iCalendar + Microsoft calendars, tracks streaks, and asks what you learned.",
+  "description": "Cadence \u2014 a local-first study scheduler that syncs iCalendar + Microsoft calendars, tracks streaks, and asks what you learned.",
   "scripts": {
     "dev": "concurrently -n server,web -c magenta,cyan \"npm:dev:server\" \"npm:dev:web\"",
     "dev:server": "node --watch server/index.js",
     "dev:web": "vite",
     "build": "vite build",
-    "start": "NODE_ENV=production node server/index.js",
+    "start": "node server/index.js",
     "serve": "npm run build && npm run start",
     "reset": "node scripts/reset.js",
-    "autostart": "bash scripts/install-autostart.sh"
+    "autostart": "bash scripts/install-autostart.sh",
+    "autostart:win": "powershell -ExecutionPolicy Bypass -File scripts/install-autostart.ps1",
+    "electron": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win --x64",
+    "dist:mac": "npm run build && electron-builder --mac"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -26,9 +30,69 @@
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.2",
+    "electron": "^43.4.0",
+    "electron-builder": "^26.15.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "typescript": "^5.7.3",
     "vite": "^6.1.0"
-  }
+  },
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "local.cadence.app",
+    "productName": "Cadence",
+    "copyright": "Cadence",
+    "asar": false,
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**",
+      "server/**",
+      "dist/**",
+      "package.json",
+      "!**/*.map",
+      "!data/**",
+      "!release/**",
+      "!macos-widget/**",
+      "!src/**",
+      "!scripts/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Cadence",
+      "artifactName": "Cadence-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.productivity"
+    },
+    "portable": {
+      "artifactName": "Cadence-Portable-${version}.${ext}"
+    }
+  },
+  "author": "Joseph"
 }

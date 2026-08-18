@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { existsSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -1004,8 +1005,25 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: err.message ?? 'Something went wrong' });
 });
 
-app.listen(PORT, () => {
+/*
+ * Bind address. Defaults to every interface so another machine on your network
+ * can use the same instance (one database, one streak). Set
+ * CADENCE_HOST=127.0.0.1 to make it local-only — worth doing on a shared or
+ * campus network, where anyone on the same Wi-Fi could otherwise reach it.
+ */
+const HOST = process.env.CADENCE_HOST ?? '0.0.0.0';
+
+app.listen(PORT, HOST, () => {
   console.log(`\n  Cadence server  →  http://localhost:${PORT}`);
+  if (HOST !== '127.0.0.1' && HOST !== 'localhost') {
+    for (const nets of Object.values(networkInterfaces())) {
+      for (const net of nets ?? []) {
+        if (net.family === 'IPv4' && !net.internal) {
+          console.log(`  On this network  →  http://${net.address}:${PORT}`);
+        }
+      }
+    }
+  }
   console.log(`  Calendar feed   →  http://localhost:${PORT}/calendar.ics`);
   if (!existsSync(distDir)) console.log('  (dev mode — run `npm run dev:web` for the UI)\n');
   startScheduler();

@@ -93,6 +93,126 @@ resized small and parked in a corner of the screen or on a second desktop.
 
 ---
 
+## Using it on Windows too
+
+There are two quite different things you might want here, and the easy one is
+probably the one you want.
+
+### Option A — no install, shared data (recommended)
+
+The server already listens on your whole network, so **the Windows machine can
+just use the Mac's copy**. On the Mac, the server prints its address at startup:
+
+```
+Cadence server  →  http://localhost:48080
+On this network  →  http://192.168.4.47:48080
+```
+
+Open that second URL in Edge or Chrome on the Windows machine and you get the
+full app — same sessions, same streak, same deadlines, because it is literally
+the same database. Install it as a proper window with **⋯ → Apps → Install this
+site as an app**.
+
+The trade-offs, honestly:
+
+- The Mac has to be **awake and on the same network**.
+- **Reminders fire on the Mac**, since that is where the server runs. The Windows
+  browser shows in-app toasts while the tab is open, but not system
+  notifications — browsers only allow those over HTTPS or localhost.
+
+> **Worth knowing:** listening on the whole network means anyone else on that
+> Wi-Fi can open your planner. That is fine at home, less fine on campus or in a
+> hotel. To lock it to the Mac only, put `CADENCE_HOST=127.0.0.1` in `.env` and
+> restart — Option B then becomes your route.
+
+### Option B — install the packaged app (a real .exe)
+
+There is a proper Windows installer. No Node, no npm, no terminal.
+
+Build it on the Mac:
+
+```bash
+npm run dist:win
+```
+
+That produces two files in `release/`:
+
+| File | What it is |
+| --- | --- |
+| `Cadence-Setup-1.0.0.exe` | Installer — Start Menu entry, desktop shortcut, uninstaller |
+| `Cadence-Portable-1.0.0.exe` | Single file, runs with no install (good for a USB stick) |
+
+Copy either onto the Windows machine and run it. Roughly 97 MB, because it
+bundles its own Node and Chromium so nothing needs installing.
+
+The packaged app is a real desktop program: its own window, a tray icon, and it
+starts at login by default so reminders keep working. Closing the window hides
+it to the tray rather than quitting — quitting would stop reminders, so that
+option is spelled out in the tray menu.
+
+> **Windows will warn you the first time.** The app is unsigned — a code-signing
+> certificate costs a few hundred a year and is not worth it for a personal
+> tool. You will get a blue "Windows protected your PC" box: click **More info**,
+> then **Run anyway**. That happens once per installer.
+
+Its data lives in `%APPDATA%\Cadence\data\cadence.db`, not in the program
+folder, so upgrades and uninstalls do not touch your history.
+
+### Option C — run it from source on Windows
+
+Only worth it if you want to change the code.
+
+1. Install [Node.js](https://nodejs.org) (LTS).
+2. Copy the project folder over, or `git clone` it. Do **not** copy
+   `node_modules/` — it contains platform-specific binaries.
+3. In the folder:
+
+   ```
+   npm install
+   npm run serve
+   ```
+
+4. Open **http://localhost:48080**, and install it as an app from Edge or Chrome
+   via **⋯ → Apps → Install this site as an app**.
+
+To keep it running in the background so reminders work:
+
+```
+npm run autostart:win
+```
+
+That drops a launcher in your Startup folder — no administrator rights needed —
+and starts it immediately. Undo with `npm run autostart:win -- -Uninstall`.
+
+> **A note if you ever run the packaged app on the Mac too:** it stores its
+> database under the app's own data folder, not the project's `data/`, and it
+> binds the same port. So it would be a *second, separate* Cadence rather than
+> the one your launchd agent runs. On the Mac, stick with the existing setup.
+
+### What differs on Windows
+
+| | macOS | Windows |
+| --- | --- | --- |
+| Reminders | ✅ native notifications | ✅ native toasts |
+| Runs at login | `npm run autostart` | `npm run autostart:win` |
+| Install as an app | Safari → Add to Dock | Edge/Chrome → Install as app |
+| Desktop widget | ✅ WidgetKit | ❌ macOS only — use the `/widget` page in its own window |
+| Calendar subscription | Apple Calendar | Outlook → Add calendar → Subscribe from web |
+
+Everything else — quick add, breaks, deadlines, find-time, streaks, ICS sync —
+is plain Node and behaves identically.
+
+### Keeping two installs in sync
+
+If you go with Option B, the two copies are independent. Your data is the single
+file `data/cadence.db`, so copying that file across moves everything with it.
+
+**Do not put `data/` in OneDrive or Dropbox to sync it live.** SQLite and
+file-sync services corrupt each other when both ends write, and the failure mode
+is a database you cannot open. If you want one shared history, use Option A.
+
+---
+
 ## The native widget
 
 There's a real WidgetKit widget in [`macos-widget/`](macos-widget/) — the kind that
